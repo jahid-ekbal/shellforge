@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Pro Terminal & Dev Suite Setup Utility (WPF GUI + Interactive TUI).
 .DESCRIPTION
@@ -45,6 +45,45 @@ $OutputEncoding = $utf8NoBom
 $script:StateDir = Join-Path $env:LOCALAPPDATA 'ProTerminalSuite'
 $script:ResumeFlag = Join-Path $script:StateDir 'resume-after-reboot.flag'
 $script:LogSink = $null
+
+function Get-EffectiveScriptPath {
+    if ($PSCommandPath -and (Test-Path $PSCommandPath)) {
+        return $PSCommandPath
+    }
+    $cached = Join-Path $script:StateDir 'shellforge-cached.ps1'
+    if (-not (Test-Path $script:StateDir)) {
+        New-Item -ItemType Directory -Path $script:StateDir -Force | Out-Null
+    }
+    $rawText = $null
+    foreach ($frame in (Get-PSCallStack)) {
+        try {
+            $posText = $frame.Position.StartScriptPosition.GetFullScript()
+            if ($posText -and $posText -match 'Get-EffectiveScriptPath' -and $posText.Length -gt 5000) {
+                $rawText = $posText
+                break
+            }
+        } catch {}
+    }
+    if (-not $rawText -and $MyInvocation -and $MyInvocation.MyCommand -and $MyInvocation.MyCommand.ScriptBlock) {
+        $cand = $MyInvocation.MyCommand.ScriptBlock.Ast.Extent.Text
+        if ($cand -and $cand.Length -gt 5000) { $rawText = $cand }
+    }
+    if (-not $rawText) {
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            $rawText = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/jahid-ekbal/shellforge/development/main.ps1' -UseBasicParsing
+        } catch {}
+    }
+    if ($rawText -and $rawText.Length -gt 5000) {
+        [System.IO.File]::WriteAllText($cached, $rawText, $utf8NoBom)
+        return $cached
+    }
+    if (Test-Path $cached) {
+        return $cached
+    }
+    return $null
+}
+$script:EffectiveScriptPath = Get-EffectiveScriptPath
 
 function Write-SuiteLog {
     param(
@@ -442,46 +481,53 @@ function Install-AllPrerequisites {
 }
 
 function Install-EnginesAndFonts {
+    param(
+        [bool]$InstallEngines = $true,
+        [bool]$InstallFonts = $true,
+        [bool]$InstallAddons = $true
+    )
     Write-SuiteLog '=== Installing Terminal Engines, Addons & Nerd Fonts ===' 'STEP'
 
-    if (-not (Get-Command 'oh-my-posh.exe' -ErrorAction SilentlyContinue)) {
-        [void](Install-WingetPackage -Id 'JanDeDobbeleer.OhMyPosh' -DisplayName 'Oh My Posh')
-    } else { Write-SuiteLog 'Oh My Posh already installed.' 'OK' }
+    if ($InstallEngines) {
+        if (-not (Get-Command 'oh-my-posh.exe' -ErrorAction SilentlyContinue)) {
+            [void](Install-WingetPackage -Id 'JanDeDobbeleer.OhMyPosh' -DisplayName 'Oh My Posh')
+        } else { Write-SuiteLog 'Oh My Posh already installed.' 'OK' }
 
-    if (-not (Get-Command 'starship.exe' -ErrorAction SilentlyContinue)) {
-        [void](Install-WingetPackage -Id 'Starship.Starship' -DisplayName 'Starship')
-    } else { Write-SuiteLog 'Starship already installed.' 'OK' }
+        if (-not (Get-Command 'starship.exe' -ErrorAction SilentlyContinue)) {
+            [void](Install-WingetPackage -Id 'Starship.Starship' -DisplayName 'Starship')
+        } else { Write-SuiteLog 'Starship already installed.' 'OK' }
 
-    $clinkExe = Get-ClinkExePath
-    if (-not $clinkExe) {
-        [void](Install-WingetPackage -Id 'chrisant996.Clink' -DisplayName 'Clink')
         $clinkExe = Get-ClinkExePath
-    } else { Write-SuiteLog 'Clink already installed.' 'OK' }
+        if (-not $clinkExe) {
+            [void](Install-WingetPackage -Id 'chrisant996.Clink' -DisplayName 'Clink')
+            $clinkExe = Get-ClinkExePath
+        } else { Write-SuiteLog 'Clink already installed.' 'OK' }
 
-    if ($clinkExe) {
-        $clinkDir = Split-Path -Parent $clinkExe
-        Add-UserPathEntry -Dir $clinkDir
-        $ccDir = Join-Path $env:LOCALAPPDATA 'clink\clink-completions'
-        if (-not (Test-Path $ccDir) -and (Get-Command 'git.exe' -ErrorAction SilentlyContinue)) {
-            Write-SuiteLog 'Cloning clink-completions...' 'STEP'
-            [void](Invoke-NativeQuiet -FilePath 'git.exe' -Arguments @('clone', '--depth', '1', 'https://github.com/vladimir-kotikov/clink-completions.git', $ccDir))
+        if ($clinkExe) {
+            $clinkDir = Split-Path -Parent $clinkExe
+            Add-UserPathEntry -Dir $clinkDir
+            $ccDir = Join-Path $env:LOCALAPPDATA 'clink\clink-completions'
+            if (-not (Test-Path $ccDir) -and (Get-Command 'git.exe' -ErrorAction SilentlyContinue)) {
+                Write-SuiteLog 'Cloning clink-completions...' 'STEP'
+                [void](Invoke-NativeQuiet -FilePath 'git.exe' -Arguments @('clone', '--depth', '1', 'https://github.com/vladimir-kotikov/clink-completions.git', $ccDir))
+            }
+            if (Test-Path $ccDir) {
+                [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('installscripts', $ccDir))
+            }
+            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('autorun', 'install'))
+            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'autosuggest.enable', 'true'))
+            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'autosuggest.inline', 'true'))
+            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'autosuggest.hint', 'true'))
+            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'autosuggest.strategy', 'match_prev_cmd history completion'))
+            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'history.dupe_mode', 'add'))
+            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'color.suggestion', 'sgr 38;5;244'))
+            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'cmd.get_errorlevel', 'true'))
+            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'clink.logo', 'none'))
+            Write-SuiteLog 'Clink autosuggest, completions, and clean startup configured.' 'OK'
         }
-        if (Test-Path $ccDir) {
-            [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('installscripts', $ccDir))
-        }
-        [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('autorun', 'install'))
-        [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'autosuggest.enable', 'true'))
-        [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'autosuggest.inline', 'true'))
-        [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'autosuggest.hint', 'true'))
-        [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'autosuggest.strategy', 'match_prev_cmd history completion'))
-        [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'history.dupe_mode', 'add'))
-        [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'color.suggestion', 'sgr 38;5;244'))
-        [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'cmd.get_errorlevel', 'true'))
-        [void](Invoke-NativeQuiet -FilePath $clinkExe -Arguments @('set', 'clink.logo', 'none'))
-        Write-SuiteLog 'Clink autosuggest, completions, and clean startup configured.' 'OK'
     }
 
-    if (Get-Command 'oh-my-posh.exe' -ErrorAction SilentlyContinue) {
+    if ($InstallFonts -and (Get-Command 'oh-my-posh.exe' -ErrorAction SilentlyContinue)) {
         $jbInstalled = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts', 'HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts' -ErrorAction SilentlyContinue | ForEach-Object { $_.PSObject.Properties } | Where-Object { $_.Name -match 'JetBrainsMono NF' } | Select-Object -First 1)
         if (-not $jbInstalled) {
             Write-SuiteLog 'Installing JetBrainsMono Nerd Font via Oh My Posh...' 'STEP'
@@ -492,33 +538,35 @@ function Install-EnginesAndFonts {
         }
     }
 
-    # Terminal-Icons for PS 7 and PS 5.1
-    $ti7 = Join-Path $env:USERPROFILE 'Documents\PowerShell\Modules\Terminal-Icons'
-    $ti5 = Join-Path $env:USERPROFILE 'Documents\WindowsPowerShell\Modules\Terminal-Icons'
-    if (-not (Test-Path $ti7)) {
-        Write-SuiteLog 'Installing Terminal-Icons module from PSGallery...' 'STEP'
-        try {
-            if (-not (Get-PackageProvider -Name NuGet -ErrorAction SilentlyContinue)) {
-                Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
+    if ($InstallAddons) {
+        # Terminal-Icons for PS 7 and PS 5.1
+        $ti7 = Join-Path $env:USERPROFILE 'Documents\PowerShell\Modules\Terminal-Icons'
+        $ti5 = Join-Path $env:USERPROFILE 'Documents\WindowsPowerShell\Modules\Terminal-Icons'
+        if (-not (Test-Path $ti7)) {
+            Write-SuiteLog 'Installing Terminal-Icons module from PSGallery...' 'STEP'
+            try {
+                if (-not (Get-PackageProvider -Name NuGet -ErrorAction SilentlyContinue)) {
+                    Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
+                }
+                Set-PSRepository -Name PSGallery -InstallationPolicy Trusted -ErrorAction SilentlyContinue
+                Install-Module -Name Terminal-Icons -Repository PSGallery -Scope CurrentUser -Force -AllowClobber
+            } catch {
+                Write-SuiteLog "Terminal-Icons install warning: $($_.Exception.Message)" 'WARN'
             }
-            Set-PSRepository -Name PSGallery -InstallationPolicy Trusted -ErrorAction SilentlyContinue
-            Install-Module -Name Terminal-Icons -Repository PSGallery -Scope CurrentUser -Force -AllowClobber
-        } catch {
-            Write-SuiteLog "Terminal-Icons install warning: $($_.Exception.Message)" 'WARN'
         }
+        if ((Test-Path $ti7) -and -not (Test-Path $ti5)) {
+            New-Item -ItemType Directory -Path (Split-Path -Parent $ti5) -Force | Out-Null
+            Copy-Item -Path $ti7 -Destination $ti5 -Recurse -Force
+            Get-ChildItem $ti5 -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
+        }
+        if (Get-Command 'powershell.exe' -ErrorAction SilentlyContinue) {
+            [void](Invoke-NativeQuiet -FilePath 'powershell.exe' -Arguments @('-NoProfile', '-Command', 'Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force'))
+        }
+        if (Get-Command 'pwsh.exe' -ErrorAction SilentlyContinue) {
+            [void](Invoke-NativeQuiet -FilePath 'pwsh.exe' -Arguments @('-NoProfile', '-Command', 'Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force'))
+        }
+        Write-SuiteLog 'Terminal-Icons & ExecutionPolicy configured for PS 7 and PS 5.1.' 'OK'
     }
-    if ((Test-Path $ti7) -and -not (Test-Path $ti5)) {
-        New-Item -ItemType Directory -Path (Split-Path -Parent $ti5) -Force | Out-Null
-        Copy-Item -Path $ti7 -Destination $ti5 -Recurse -Force
-        Get-ChildItem $ti5 -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
-    }
-    if (Get-Command 'powershell.exe' -ErrorAction SilentlyContinue) {
-        [void](Invoke-NativeQuiet -FilePath 'powershell.exe' -Arguments @('-NoProfile', '-Command', 'Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force'))
-    }
-    if (Get-Command 'pwsh.exe' -ErrorAction SilentlyContinue) {
-        [void](Invoke-NativeQuiet -FilePath 'pwsh.exe' -Arguments @('-NoProfile', '-Command', 'Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force'))
-    }
-    Write-SuiteLog 'Terminal-Icons & ExecutionPolicy configured for PS 7 and PS 5.1.' 'OK'
 }
 
 # ==============================================================================
@@ -1153,7 +1201,11 @@ function Install-WindowsTerminalConfig {
         [pscustomobject]@{ name='Gruvbox Material'; background='#1D2021'; foreground='#EBDBB2'; cursorColor='#FE8019'; selectionBackground='#3C3836'; black='#282828'; red='#CC241D'; green='#98971A'; yellow='#D79921'; blue='#458588'; purple='#B16286'; cyan='#689D6A'; white='#A89984'; brightBlack='#928374'; brightRed='#FB4934'; brightGreen='#B8BB26'; brightYellow='#FABD2F'; brightBlue='#83A598'; brightPurple='#D3869B'; brightCyan='#8EC07C'; brightWhite='#EBDBB2' },
         [pscustomobject]@{ name='Nord'; background='#2E3440'; foreground='#D8DEE9'; cursorColor='#88C0D0'; selectionBackground='#434C5E'; black='#3B4252'; red='#BF616A'; green='#A3BE8C'; yellow='#EBCB8B'; blue='#81A1C1'; purple='#B48EAD'; cyan='#88C0D0'; white='#E5E9F0'; brightBlack='#4C566A'; brightRed='#BF616A'; brightGreen='#A3BE8C'; brightYellow='#EBCB8B'; brightBlue='#81A1C1'; brightPurple='#B48EAD'; brightCyan='#8FBCBB'; brightWhite='#ECEFF4' }
     )
-    $cfg | Add-Member -NotePropertyName schemes -NotePropertyValue $schemes -Force
+    $schemeNames = @($schemes | ForEach-Object { $_.name })
+    $existingSchemes = if ($cfg.PSObject.Properties['schemes'] -and $cfg.schemes) {
+        @($cfg.schemes | Where-Object { $_.PSObject.Properties['name'] -and ($schemeNames -notcontains $_.name) })
+    } else { @() }
+    $cfg | Add-Member -NotePropertyName schemes -NotePropertyValue @($existingSchemes + $schemes) -Force
 
     Write-Utf8File -Path $wtPath -Content ($cfg | ConvertTo-Json -Depth 15)
     Write-SuiteLog "Updated Windows Terminal settings at $wtPath" 'OK'
@@ -1237,6 +1289,66 @@ success_symbol = "[⚡](bold green)"
 error_symbol = "[⚡](bold red)"
 EOF
 cp ~/.config/starship.toml ~/.config/starship-kali.toml
+cat > ~/.config/starship-nord.toml <<'EOF'
+"$schema" = "https://starship.rs/config-schema.json"
+add_newline = true
+palette = "nord"
+format = "[╭─](dim)$os$directory$git_branch$git_state$git_status$package${env_var.STARSHIP_FRAMEWORK}$bun$nodejs$rust$python$golang$c$cpp$cmake\n[╰─](dim)$character"
+right_format = "$status$cmd_duration$time"
+[palettes.nord]
+dim = "#4c566a"
+frost = "#88c0d0"
+green = "#a3be8c"
+yellow = "#ebcb8b"
+orange = "#d08770"
+red = "#bf616a"
+purple = "#b48ead"
+[os]
+disabled = false
+style = "bold frost"
+format = "[$symbol]($style)  "
+[os.symbols]
+Kali = ""
+Linux = ""
+[directory]
+style = "bold frost"
+truncation_length = 3
+truncation_symbol = "…/"
+format = "[ $path]($style) "
+[git_branch]
+symbol = " "
+style = "bold purple"
+format = "[$symbol$branch]($style) "
+[git_status]
+style = "yellow"
+format = '([$all_status$ahead_behind]($style) )'
+[package]
+symbol = "󰏗 "
+style = "purple"
+display_private = true
+format = "[$symbol$version]($style) "
+[env_var.STARSHIP_FRAMEWORK]
+variable = "STARSHIP_FRAMEWORK"
+style = "bold green"
+format = "[($env_value )]($style)"
+[status]
+disabled = false
+symbol = " "
+style = "bold red"
+format = "[$symbol$status]($style) "
+[cmd_duration]
+min_time = 1000
+style = "yellow"
+format = "[󱦟 $duration]($style) "
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "dim"
+format = "[󰥔 $time]($style)"
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+EOF
 cat > ~/.zshrc <<'EOF'
 export PATH="$HOME/.local/bin:$PATH"
 export LANG="${LANG:-C.UTF-8}"
@@ -1246,7 +1358,58 @@ setopt HIST_IGNORE_DUPS HIST_IGNORE_SPACE SHARE_HISTORY AUTO_CD
 autoload -Uz compinit && compinit -C
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+if command -v dircolors >/dev/null 2>&1; then
+  eval "$(dircolors -b)"
+  zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+fi
 alias ls='ls --color=auto' ll='ls -lh --color=auto' la='ls -lah --color=auto' gs='git status -sb' cls='clear'
+_wt_fw_cache_dir=""
+_wt_fw_cache_val=""
+_wt_update_framework() {
+  if [[ "$PWD" == "$_wt_fw_cache_dir" ]]; then
+    [[ -n "$_wt_fw_cache_val" ]] && export STARSHIP_FRAMEWORK="$_wt_fw_cache_val" || unset STARSHIP_FRAMEWORK
+    return
+  fi
+  _wt_fw_cache_dir="$PWD"; _wt_fw_cache_val=""
+  if [[ -f package.json ]]; then
+    local raw="$(<package.json)"; local -a parts
+    [[ "$raw" == *'"next"'* ]] && parts+=("▲ Next")
+    [[ "$raw" == *'"react"'* ]] && parts+=(" React")
+    [[ "$raw" == *'"tailwindcss"'* ]] && parts+=("󱏿 TW")
+    [[ "$raw" == *'"prisma"'* || "$raw" == *'"@prisma/client"'* ]] && parts+=("◭ Prisma")
+    [[ "$raw" == *'"svelte"'* ]] && parts+=(" Svelte")
+    [[ "$raw" == *'"vue"'* ]] && parts+=("󰡄 Vue")
+    [[ "$raw" == *'"vite"'* ]] && parts+=("⚡ Vite")
+    _wt_fw_cache_val="${(j: · :)parts[1,2]}"
+  elif [[ -f Cargo.toml ]]; then
+    local raw="$(<Cargo.toml)"; local -a parts
+    [[ "$raw" == *'tauri'* ]] && parts+=("Tauri")
+    [[ "$raw" == *'axum'* ]] && parts+=("Axum")
+    [[ "$raw" == *'tokio'* ]] && parts+=("Tokio")
+    _wt_fw_cache_val="${(j: · :)parts[1,2]}"
+  elif [[ -f pyproject.toml ]]; then
+    local raw="${$(<pyproject.toml):l}"; local -a parts
+    [[ "$raw" == *'fastapi'* ]] && parts+=("FastAPI")
+    [[ "$raw" == *'django'* ]] && parts+=("Django")
+    [[ "$raw" == *'flask'* ]] && parts+=("Flask")
+    _wt_fw_cache_val="${(j: · :)parts[1,2]}"
+  fi
+  [[ -n "$_wt_fw_cache_val" ]] && export STARSHIP_FRAMEWORK="$_wt_fw_cache_val" || unset STARSHIP_FRAMEWORK
+}
+autoload -Uz add-zsh-hook && add-zsh-hook precmd _wt_update_framework
+_wt_active_theme="kali"
+wt-theme() {
+  local action="${1:-list}"
+  case "$action" in
+    list) echo "Available WSL themes: kali, nord | Active: $_wt_active_theme"; return 0 ;;
+    next|random) if [[ "$_wt_active_theme" == "kali" ]]; then action="nord"; else action="kali"; fi ;;
+  esac
+  case "$action" in
+    kali) _wt_active_theme="kali"; export STARSHIP_CONFIG="$HOME/.config/starship-kali.toml"; printf '\033]10;#E6EDF3\007\033]11;#0D1117\007\033]12;#50FA7B\007' ;;
+    nord) _wt_active_theme="nord"; export STARSHIP_CONFIG="$HOME/.config/starship-nord.toml"; printf '\033]10;#D8DEE9\007\033]11;#2E3440\007\033]12;#88C0D0\007' ;;
+    *) echo "Unknown theme '$action'. Try: kali, nord"; return 1 ;;
+  esac
+}
 [[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh && ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=244'
 [[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] && source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 if command -v starship >/dev/null 2>&1; then
@@ -1254,6 +1417,10 @@ if command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"
 fi
 EOF
+if [ -x "/mnt/c/Program Files/Git/ucrt64/bin/git-credential-manager.exe" ]; then
+  git config --global init.defaultBranch main
+  git config --global credential.helper '/mnt/c/Program\ Files/Git/ucrt64/bin/git-credential-manager.exe'
+fi
 cat > ~/.bashrc <<'EOF'
 export PATH="$HOME/.local/bin:$PATH"
 case $- in *i*) if [ -x /usr/bin/zsh ] && [ -z "$SKIP_ZSH" ] && [ -z "$ZSH_VERSION" ]; then export SHELL=/usr/bin/zsh; exec /usr/bin/zsh -l; fi ;; esac
@@ -1322,7 +1489,11 @@ function Update-VsCodeInstance {
         'WSL Kali'       = [pscustomobject]@{ path = '${env:windir}\System32\wsl.exe'; args = @('-d', 'kali-linux'); icon = 'terminal-linux'; color = 'terminal.ansiGreen' }
         'Git Bash'       = [pscustomobject]@{ source = 'Git Bash'; icon = 'terminal-bash'; color = 'terminal.ansiYellow' }
     }) -Force
-    $colors = [pscustomobject]@{}
+    $colors = if ($obj.PSObject.Properties['workbench.colorCustomizations'] -and $obj.'workbench.colorCustomizations') {
+        $obj.'workbench.colorCustomizations'
+    } else {
+        [pscustomobject]@{}
+    }
     $colors | Add-Member -NotePropertyName "[$ThemeName]" -NotePropertyValue ([pscustomobject]@{
         'terminal.background'        = $TermBg
         'terminal.foreground'        = $TermFg
@@ -1367,7 +1538,7 @@ function Install-IdeTerminals {
 function Install-T3AndGitSetup {
     Write-SuiteLog '=== Configuring T3 Code & Git Readiness ===' 'STEP'
     if (Get-Command 'git.exe' -ErrorAction SilentlyContinue) {
-        & git.exe config --global init.defaultBranch main
+        [void](Invoke-NativeQuiet -FilePath 'git.exe' -Arguments @('config', '--global', 'init.defaultBranch', 'main'))
         $ghDir = Join-Path $env:USERPROFILE 'Documents\GitHub'
         if (Test-Path $ghDir) {
             Get-ChildItem $ghDir -Directory | Where-Object { Test-Path (Join-Path $_.FullName '.git') } | ForEach-Object {
@@ -1445,8 +1616,11 @@ function Start-WpfGui {
     if ([System.Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
         Write-SuiteLog 'Relaunching in STA mode for WPF GUI...' 'INFO'
         $exe = (Get-Process -Id $PID).Path
-        Start-Process -FilePath $exe -ArgumentList "-NoProfile -Sta -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Mode Gui"
-        return
+        $target = Get-EffectiveScriptPath
+        if ($target) {
+            Start-Process -FilePath $exe -ArgumentList "-NoProfile -Sta -ExecutionPolicy Bypass -File `"$target`" -Mode Gui"
+            return
+        }
     }
 
     Add-Type -AssemblyName PresentationFramework
@@ -1457,7 +1631,7 @@ function Start-WpfGui {
     [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Pro Terminal &amp; Dev Suite Installer"
+        Title="ShellForge — Pro Terminal &amp; Dev Suite Installer"
         Height="740" Width="1140" MinHeight="640" MinWidth="960"
         WindowStartupLocation="CenterScreen"
         Background="#11111B" Foreground="#CDD6F4" FontFamily="Segoe UI">
@@ -1535,7 +1709,7 @@ function Start-WpfGui {
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="PRO TERMINAL &amp; DEV SUITE INSTALLER" FontSize="18" FontWeight="Bold" Foreground="#89B4FA"/>
+                    <TextBlock Text="SHELLFORGE — PRO TERMINAL &amp; DEV SUITE" FontSize="18" FontWeight="Bold" Foreground="#89B4FA"/>
                     <TextBlock Text="PowerShell (OMP)  •  CMD (Clink+Starship)  •  WSL Kali (Zsh)  •  VS Code / Insiders / VS 18  •  T3 Code" FontSize="12" Foreground="#A6ADC8"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1731,7 +1905,9 @@ function Start-WpfGui {
         $ctrl['TxtWslBadge'].Text = if ($ws.HasKali) { 'WSL: Kali Ready' } elseif ($ws.FeatureReady) { 'WSL: Feature Ready' } else { 'WSL: Needs Enable' }
         $ctrl['GridPrereq'].ItemsSource = @(Get-PrereqReport)
     }
-    & $refreshPrereqs
+    $win.Add_ContentRendered({
+        $win.Dispatcher.Invoke([Action]{ & $refreshPrereqs }, [System.Windows.Threading.DispatcherPriority]::Background)
+    })
 
     $script:LogSink = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'
     $script:SyncState = [hashtable]::Synchronized(@{ NeedsReboot = $false })
@@ -1759,7 +1935,7 @@ function Start-WpfGui {
             if ($script:SyncState.NeedsReboot) {
                 $script:SyncState.NeedsReboot = $false
                 $ans = [System.Windows.MessageBox]::Show(
-                    "WSL2 Windows features were activated. Restart your PC now, then run Setup-ProTerminals.ps1 again to finish Kali setup.`n`nRestart computer now?",
+                    "WSL2 Windows features were activated. Restart your PC now, then run ShellForge (main.ps1) again to finish Kali setup.`n`nRestart computer now?",
                     'Restart Required for WSL2',
                     [System.Windows.MessageBoxButton]::YesNo,
                     [System.Windows.MessageBoxImage]::Question
@@ -1778,6 +1954,11 @@ function Start-WpfGui {
             [System.Windows.MessageBox]::Show('An operation is already running. Please wait.', 'Busy') | Out-Null
             return
         }
+        $targetScript = Get-EffectiveScriptPath
+        if (-not $targetScript) {
+            [System.Windows.MessageBox]::Show('Unable to resolve script path for background runspace.', 'Error') | Out-Null
+            return
+        }
         $ctrl['TxtStatus'].Text = $Label
         $ctrl['ProgressBarMain'].IsIndeterminate = $true
         $ps = [powershell]::Create()
@@ -1787,7 +1968,7 @@ function Start-WpfGui {
             $script:LogSink = $Queue
             & ([scriptblock]::Create($ActionCode)) $Sync $Options
         }) | Out-Null
-        $ps.AddArgument($PSCommandPath) | Out-Null
+        $ps.AddArgument($targetScript) | Out-Null
         $ps.AddArgument($Action.ToString()) | Out-Null
         $ps.AddArgument($script:LogSink) | Out-Null
         $ps.AddArgument($script:SyncState) | Out-Null
@@ -1826,7 +2007,9 @@ function Start-WpfGui {
     })
     $ctrl['BtnInstallSelected'].Add_Click({
         $opts = @{
-            Engines = [bool]($ctrl['ChkEngines'].IsChecked -or $ctrl['ChkFonts'].IsChecked -or $ctrl['ChkAddons'].IsChecked)
+            Engines = [bool]$ctrl['ChkEngines'].IsChecked
+            Fonts   = [bool]$ctrl['ChkFonts'].IsChecked
+            Addons  = [bool]$ctrl['ChkAddons'].IsChecked
             Shell   = [bool]$ctrl['ChkShellConfigs'].IsChecked
             WinTerm = [bool]$ctrl['ChkWinTerm'].IsChecked
             Wsl     = [bool]$ctrl['ChkWslKali'].IsChecked
@@ -1835,7 +2018,9 @@ function Start-WpfGui {
         }
         & $runAsync 'Running selected modules...' {
             param($Sync, $Opts)
-            if ($Opts.Engines) { Install-EnginesAndFonts }
+            if ($Opts.Engines -or $Opts.Fonts -or $Opts.Addons) {
+                Install-EnginesAndFonts -InstallEngines $Opts.Engines -InstallFonts $Opts.Fonts -InstallAddons $Opts.Addons
+            }
             if ($Opts.Shell)   { Install-PowerShellAndCmdConfigs }
             if ($Opts.WinTerm) { Install-WindowsTerminalConfig }
             if ($Opts.Wsl)     { Install-WslKaliProConfig }
@@ -1872,8 +2057,13 @@ function Start-WpfGui {
 # ==============================================================================
 
 function Start-TuiMenu {
+    if ([Console]::IsInputRedirected) {
+        Write-SuiteLog 'Interactive TUI requires an attached console input. Printing prerequisite audit instead.' 'WARN'
+        Get-PrereqReport | Format-Table Name, Category, Installed, Detail -AutoSize
+        return
+    }
     while ($true) {
-        Clear-Host
+        try { Clear-Host } catch {}
         $ws = Get-WslState
         Write-Host '======================================================================' -ForegroundColor Cyan
         Write-Host '  PRO TERMINAL & DEV SUITE INSTALLER  [TUI Mode]' -ForegroundColor White
