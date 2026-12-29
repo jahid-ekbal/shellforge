@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="268" viewBox="0 0 860 268" role="img" aria-labelledby="title">
+<title id="title">ShellForge setup flow: Audit &amp; Prerequisites (PowerShell 7 x64 MSI, WSL2, Git) flow into Engines &amp; Nerd Fonts (Oh My Posh, Starship, Clink, JetBrainsMono NF), branching across Windows Terminal &amp; Shells, WSL Kali Zsh, and Dev IDEs &amp; T3 Code before converging at Verify &amp; Live 4-Pane Workspace.</title>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+.h{font-size:12px;font-weight:600;fill:#1f2328}
+.n{font-size:12px;font-weight:600;fill:#1f2328}
+.m{font-size:11px;fill:#59636e}
+.off{opacity:0}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.flow{fill:none;stroke:#0969da;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:26 120;stroke-dashoffset:26;opacity:0}
+.flow-p{fill:none;stroke:#8250df;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:26 120;stroke-dashoffset:26;opacity:0}
+.flow-g{fill:none;stroke:#1a7f37;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:26 120;stroke-dashoffset:26;opacity:0}
+@keyframes hdr_run{0%,74%{opacity:1}76%,92%{opacity:0}94%,100%{opacity:1}}
+@keyframes hdr_ok{0%,74%{opacity:0}76%,92%{opacity:1}94%,100%{opacity:0}}
+@keyframes n1_p{0%,3%{opacity:1}4%,92%{opacity:0}94%,100%{opacity:1}}
+@keyframes n1_r{0%,3%{opacity:0}4%,14%{opacity:1}16%,100%{opacity:0}}
+@keyframes n1_d{0%,14%{opacity:0}16%,92%{opacity:1}94%,100%{opacity:0}}
+@keyframes f12{0%,14%{opacity:0;stroke-dashoffset:26}16%{opacity:1;stroke-dashoffset:26}24%{opacity:1;stroke-dashoffset:-100}25%,100%{opacity:0;stroke-dashoffset:-100}}
+@keyframes n2_p{0%,21%{opacity:1}23%,92%{opacity:0}94%,100%{opacity:1}}
+@keyframes n2_r{0%,21%{opacity:0}23%,34%{opacity:1}36%,100%{opacity:0}}
+@keyframes n2_d{0%,34%{opacity:0}36%,92%{opacity:1}94%,100%{opacity:0}}
+@keyframes f23{0%,34%{opacity:0;stroke-dashoffset:26}36%{opacity:1;stroke-dashoffset:26}44%{opacity:1;stroke-dashoffset:-100}45%,100%{opacity:0;stroke-dashoffset:-100}}
+@keyframes n3a_p{0%,41%{opacity:1}43%,92%{opacity:0}94%,100%{opacity:1}}
+@keyframes n3a_r{0%,41%{opacity:0}43%,52%{opacity:1}54%,100%{opacity:0}}
+@keyframes n3a_d{0%,52%{opacity:0}54%,92%{opacity:1}94%,100%{opacity:0}}
+@keyframes n3b_p{0%,41%{opacity:1}43%,92%{opacity:0}94%,100%{opacity:1}}
+@keyframes n3b_r{0%,41%{opacity:0}43%,55%{opacity:1}57%,100%{opacity:0}}
+@keyframes n3b_d{0%,55%{opacity:0}57%,92%{opacity:1}94%,100%{opacity:0}}
+@keyframes n3c_p{0%,41%{opacity:1}43%,92%{opacity:0}94%,100%{opacity:1}}
+@keyframes n3c_r{0%,41%{opacity:0}43%,58%{opacity:1}60%,100%{opacity:0}}
+@keyframes n3c_d{0%,58%{opacity:0}60%,92%{opacity:1}94%,100%{opacity:0}}
+@keyframes f34{0%,56%{opacity:0;stroke-dashoffset:26}58%{opacity:1;stroke-dashoffset:26}67%{opacity:1;stroke-dashoffset:-100}68%,100%{opacity:0;stroke-dashoffset:-100}}
+@keyframes n4_p{0%,64%{opacity:1}66%,92%{opacity:0}94%,100%{opacity:1}}
+@keyframes n4_r{0%,64%{opacity:0}66%,74%{opacity:1}76%,100%{opacity:0}}
+@keyframes n4_d{0%,74%{opacity:0}76%,92%{opacity:1}94%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){g,circle,path.flow,path.flow-p,path.flow-g{animation:none!important}}
+</style>
+<clipPath id="panel"><rect x=".5" y=".5" width="859" height="267" rx="8"/></clipPath>
+<g clip-path="url(#panel)">
+  <rect width="860" height="268" fill="#ffffff"/>
+  <rect y="42" width="860" height="226" fill="#f6f8fa"/>
+</g>
+<path d="M0 42.5H860" stroke="#d1d9e0"/>
+<rect x=".5" y=".5" width="859" height="267" rx="8" fill="none" stroke="#d1d9e0"/>
+
+<!-- Header -->
+<text x="18" y="26"><tspan class="h">shellforge/main.ps1</tspan><tspan class="m" dx="10">mode: WPF GUI · TUI · CheckOnly</tspan></text>
+<g class="off" style="animation:hdr_run 6.4s linear infinite">
+  <circle class="spin" cx="834" cy="21" r="6" fill="none" stroke="#0969da" stroke-width="2" stroke-dasharray="26 12" stroke-linecap="round"/>
+  <text x="820" y="25.5" text-anchor="end" class="h">Configuring</text>
+</g>
+<g style="animation:hdr_ok 6.4s linear infinite">
+  <circle cx="834" cy="21" r="7" fill="#1a7f37"/>
+  <path d="M830.8 21.1l2.1 2.1 4.3-4.3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="820" y="25.5" text-anchor="end" class="h">Ready · 4-Pane Pro</text>
+</g>
+
+<!-- Base connectors -->
+<g fill="none" stroke="#afb8c1" stroke-width="1.6">
+  <path d="M174 154C198 154 198 154 222 154"/>
+  <path d="M388 154C415 154 415 86 442 86"/>
+  <path d="M388 154C415 154 415 154 442 154"/>
+  <path d="M388 154C415 154 415 222 442 222"/>
+  <path d="M618 86C645 86 645 154 672 154"/>
+  <path d="M618 154C645 154 645 154 672 154"/>
+  <path d="M618 222C645 222 645 154 672 154"/>
+</g>
+
+<!-- Animated Flow Pulses -->
+<path class="flow" pathLength="100" d="M174 154C198 154 198 154 222 154" style="animation:f12 6.4s linear infinite"/>
+<path class="flow-p" pathLength="100" d="M388 154C415 154 415 86 442 86" style="animation:f23 6.4s linear infinite"/>
+<path class="flow-p" pathLength="100" d="M388 154C415 154 415 154 442 154" style="animation:f23 6.4s linear infinite"/>
+<path class="flow-p" pathLength="100" d="M388 154C415 154 415 222 442 222" style="animation:f23 6.4s linear infinite"/>
+<path class="flow-g" pathLength="100" d="M618 86C645 86 645 154 672 154" style="animation:f34 6.4s linear infinite"/>
+<path class="flow-g" pathLength="100" d="M618 154C645 154 645 154 672 154" style="animation:f34 6.4s linear infinite"/>
+<path class="flow-g" pathLength="100" d="M618 222C645 222 645 154 672 154" style="animation:f34 6.4s linear infinite"/>
+
+<!-- Stage 1: Prerequisites -->
+<rect x="26" y="139" width="144" height="46" rx="7" fill="#ffffff" stroke="#d1d9e0"/>
+<rect x="22" y="134" width="148" height="46" rx="7" fill="#ffffff" stroke="#d1d9e0"/>
+<rect x="18" y="129" width="156" height="50" rx="7" fill="#ffffff" stroke="#d1d9e0"/>
+<g class="off" style="animation:n1_p 6.4s linear infinite"><circle cx="37" cy="154" r="6.25" fill="none" stroke="#8c959f" stroke-width="1.5"/></g>
+<g class="off" style="animation:n1_r 6.4s linear infinite"><circle class="spin" cx="37" cy="154" r="6" fill="none" stroke="#0969da" stroke-width="2" stroke-dasharray="26 12" stroke-linecap="round"/></g>
+<g style="animation:n1_d 6.4s linear infinite"><circle cx="37" cy="154" r="7" fill="#1a7f37"/><path d="M33.8 154.1l2.1 2.1 4.3-4.3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="53" y="150" class="n">1. Prerequisites</text>
+<text x="53" y="166" class="m">PS7 MSI · WSL2 · Git</text>
+
+<!-- Stage 2: Engines & Fonts -->
+<rect x="222" y="129" width="166" height="50" rx="7" fill="#ffffff" stroke="#d1d9e0"/>
+<g class="off" style="animation:n2_p 6.4s linear infinite"><circle cx="241" cy="154" r="6.25" fill="none" stroke="#8c959f" stroke-width="1.5"/></g>
+<g class="off" style="animation:n2_r 6.4s linear infinite"><circle class="spin" cx="241" cy="154" r="6" fill="none" stroke="#8250df" stroke-width="2" stroke-dasharray="26 12" stroke-linecap="round"/></g>
+<g style="animation:n2_d 6.4s linear infinite"><circle cx="241" cy="154" r="7" fill="#1a7f37"/><path d="M237.8 154.1l2.1 2.1 4.3-4.3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="257" y="150" class="n">2. Engines &amp; Fonts</text>
+<text x="257" y="166" class="m">OMP · Starship · Clink</text>
+
+<!-- Stage 3a: WT + Shells -->
+<rect x="442" y="61" width="176" height="50" rx="7" fill="#ffffff" stroke="#d1d9e0"/>
+<g class="off" style="animation:n3a_p 6.4s linear infinite"><circle cx="461" cy="86" r="6.25" fill="none" stroke="#8c959f" stroke-width="1.5"/></g>
+<g class="off" style="animation:n3a_r 6.4s linear infinite"><circle class="spin" cx="461" cy="86" r="6" fill="none" stroke="#0969da" stroke-width="2" stroke-dasharray="26 12" stroke-linecap="round"/></g>
+<g style="animation:n3a_d 6.4s linear infinite"><circle cx="461" cy="86" r="7" fill="#1a7f37"/><path d="M457.8 86.1l2.1 2.1 4.3-4.3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="477" y="82" class="n">3a. WT &amp; Shells</text>
+<text x="477" y="98" class="m">Acrylic · PS · CMD · VS</text>
+
+<!-- Stage 3b: WSL2 Kali -->
+<rect x="442" y="129" width="176" height="50" rx="7" fill="#ffffff" stroke="#d1d9e0"/>
+<g class="off" style="animation:n3b_p 6.4s linear infinite"><circle cx="461" cy="154" r="6.25" fill="none" stroke="#8c959f" stroke-width="1.5"/></g>
+<g class="off" style="animation:n3b_r 6.4s linear infinite"><circle class="spin" cx="461" cy="154" r="6" fill="none" stroke="#1a7f37" stroke-width="2" stroke-dasharray="26 12" stroke-linecap="round"/></g>
+<g style="animation:n3b_d 6.4s linear infinite"><circle cx="461" cy="154" r="7" fill="#1a7f37"/><path d="M457.8 154.1l2.1 2.1 4.3-4.3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="477" y="150" class="n">3b. WSL Kali Zsh</text>
+<text x="477" y="166" class="m">Starship · Plugins · GCM</text>
+
+<!-- Stage 3c: IDEs & T3 Code -->
+<rect x="442" y="197" width="176" height="50" rx="7" fill="#ffffff" stroke="#d1d9e0"/>
+<g class="off" style="animation:n3c_p 6.4s linear infinite"><circle cx="461" cy="222" r="6.25" fill="none" stroke="#8c959f" stroke-width="1.5"/></g>
+<g class="off" style="animation:n3c_r 6.4s linear infinite"><circle class="spin" cx="461" cy="222" r="6" fill="none" stroke="#8250df" stroke-width="2" stroke-dasharray="26 12" stroke-linecap="round"/></g>
+<g style="animation:n3c_d 6.4s linear infinite"><circle cx="461" cy="222" r="7" fill="#1a7f37"/><path d="M457.8 222.1l2.1 2.1 4.3-4.3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="477" y="218" class="n">3c. IDEs &amp; T3 Code</text>
+<text x="477" y="234" class="m">Code · Insiders · VS18</text>
+
+<!-- Stage 4: Verify & Launch -->
+<rect x="672" y="129" width="170" height="50" rx="7" fill="#ffffff" stroke="#d1d9e0"/>
+<g class="off" style="animation:n4_p 6.4s linear infinite"><circle cx="691" cy="154" r="6.25" fill="none" stroke="#8c959f" stroke-width="1.5"/></g>
+<g class="off" style="animation:n4_r 6.4s linear infinite"><circle class="spin" cx="691" cy="154" r="6" fill="none" stroke="#1a7f37" stroke-width="2" stroke-dasharray="26 12" stroke-linecap="round"/></g>
+<g style="animation:n4_d 6.4s linear infinite"><circle cx="691" cy="154" r="7" fill="#1a7f37"/><path d="M687.8 154.1l2.1 2.1 4.3-4.3" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="707" y="150" class="n">4. Verify &amp; Sync</text>
+<text x="707" y="166" class="m">wt-theme · 4-Pane Pro</text>
+</svg>
